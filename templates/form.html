@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Form with Shopify Data</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <script>
+        // Convert Flask context data to JavaScript
+        const orders = {{ orders | tojson | safe }};
+
+        function updateLineItems(selectElement) {
+            const orderId = selectElement.value;
+            const lineItemSelect = selectElement.closest('.form-group').querySelector('.lineItemSelect');
+            const quantitySelect = selectElement.closest('.form-group').querySelector('.quantitySelect');
+
+            // Clear line items and quantity selects
+            lineItemSelect.innerHTML = '<option value="">Select a Line Item</option>';
+            quantitySelect.innerHTML = '<option value="">Select Quantity</option>';
+
+            if (orderId) {
+                const order = orders.find(order => order.id == orderId);
+                if (order) {
+                    order.line_items.forEach(item => {
+                        const option = document.createElement('option');
+                        option.value = item.id;
+                        option.textContent = `${item.title} (Quantity: ${item.quantity})`;
+                        lineItemSelect.appendChild(option);
+                    });
+                }
+            }
+        }
+
+        function updateQuantity(selectElement) {
+            const lineItemId = selectElement.value;
+            const quantitySelect = selectElement.closest('.form-group').querySelector('.quantitySelect');
+
+            // Clear quantity select
+            quantitySelect.innerHTML = '<option value="">Select Quantity</option>';
+
+            if (lineItemId) {
+                const orderId = selectElement.closest('.form-group').querySelector('.orderSelect').value;
+                const order = orders.find(order => order.id == orderId);
+                if (order) {
+                    const lineItem = order.line_items.find(item => item.id == lineItemId);
+                    if (lineItem) {
+                        for (let i = 1; i <= lineItem.quantity; i++) {
+                            const option = document.createElement('option');
+                            option.value = i;
+                            option.textContent = i;
+                            quantitySelect.appendChild(option);
+                        }
+                    }
+                }
+            }
+        }
+
+        function addFieldSet() {
+            const container = document.getElementById('formFieldsContainer');
+            const fieldCount = container.children.length;
+
+            const newFieldSet = document.createElement('div');
+            newFieldSet.className = 'form-group mb-3';
+
+            newFieldSet.innerHTML = `
+                <div class="row">
+                    <div class="col-md-3">
+                        <label for="orderSelect${fieldCount}" class="form-label">Order ID</label>
+                        <select class="form-select orderSelect" id="orderSelect${fieldCount}" name="order[]">
+                            <option value="">Select an Order</option>
+                            {% for order in orders %}
+                                <option value="{{ order.id }}">{{ order.name }} (ID: {{ order.id }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="lineItemSelect${fieldCount}" class="form-label">Order Line Item</label>
+                        <select class="form-select lineItemSelect" id="lineItemSelect${fieldCount}" name="line_item[]">
+                            <option value="">Select a Line Item</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="quantitySelect${fieldCount}" class="form-label">Quantity</label>
+                        <select class="form-select quantitySelect" id="quantitySelect${fieldCount}" name="quantity[]">
+                            <option value="">Select Quantity</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="reasonSelect${fieldCount}" class="form-label">Reason</label>
+                        <select class="form-select" id="reasonSelect${fieldCount}" name="reason[]">
+                            <option value="">Select a reason</option>
+                            <option value="Return">Return</option>
+                            <option value="Return and Refund">Return and Refund</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-12 mt-2">
+                        <button type="button" class="btn btn-danger" onclick="removeFieldSet(this)">Remove</button>
+                    </div>
+                </div>
+            `;
+
+            container.appendChild(newFieldSet);
+
+            // Attach event listeners to new selects
+            newFieldSet.querySelector('.orderSelect').addEventListener('change', function() {
+                updateLineItems(this);
+            });
+            newFieldSet.querySelector('.lineItemSelect').addEventListener('change', function() {
+                updateQuantity(this);
+            });
+
+            toggleRemoveButtons();
+        }
+
+        function removeFieldSet(button) {
+            const container = document.getElementById('formFieldsContainer');
+            container.removeChild(button.closest('.form-group'));
+
+            toggleRemoveButtons();
+        }
+
+        function toggleRemoveButtons() {
+            const containers = document.querySelectorAll('#formFieldsContainer .form-group');
+            containers.forEach((container, index) => {
+                const removeButton = container.querySelector('.btn-danger');
+                if (containers.length === 1 && index === 0) {
+                    removeButton.style.display = 'none';
+                } else {
+                    removeButton.style.display = 'inline-block';
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('formFieldsContainer').addEventListener('change', (event) => {
+                if (event.target.classList.contains('orderSelect')) {
+                    updateLineItems(event.target);
+                } else if (event.target.classList.contains('lineItemSelect')) {
+                    updateQuantity(event.target);
+                }
+            });
+
+            // Initial check to hide/remove buttons if only one set
+            toggleRemoveButtons();
+        });
+    </script>
+</head>
+<body>
+    <div class="container">
+        <h3>Dynamic Form</h3>
+        <form method="POST" action="/">
+            <div id="formFieldsContainer">
+                <div class="form-group mb-3">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <label for="orderSelect0" class="form-label">Order ID</label>
+                            <select class="form-select orderSelect" id="orderSelect0" name="order[]">
+                                <option value="">Select an Order</option>
+                                {% for order in orders %}
+                                    <option value="{{ order.id }}">{{ order.name }} (ID: {{ order.id }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="lineItemSelect0" class="form-label">Order Line Item</label>
+                            <select class="form-select lineItemSelect" id="lineItemSelect0" name="line_item[]">
+                                <option value="">Select a Line Item</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="quantitySelect0" class="form-label">Quantity</label>
+                            <select class="form-select quantitySelect" id="quantitySelect0" name="quantity[]">
+                                <option value="">Select Quantity</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="reasonSelect0" class="form-label">Reason</label>
+                            <select class="form-select" id="reasonSelect0" name="reason[]">
+                                <option value="">Select a reason</option>
+                                <option value="Return">Return</option>
+                                <option value="Return and Refund">Return and Refund</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-12 mt-2">
+                        <button type="button" class="btn btn-danger" onclick="removeFieldSet(this)">Remove</button>
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="addFieldSet()">Add More Fields</button>
+            <button type="submit" class="btn btn-success">Submit</button>
+        </form>
+    </div>
+</body>
+</html>
