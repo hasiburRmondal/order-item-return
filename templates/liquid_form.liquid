@@ -1,0 +1,255 @@
+<script>
+async function fetchOrders(userEmail) {
+    try {
+        const response = await fetch(`http://127.0.0.1:5000/orders?email=${encodeURIComponent(userEmail)}`);
+        const data = await response.json();
+        if (data && data.orders) {
+            window.orders = data.orders; // Save the orders globally
+            populateOrderOptions();
+        } else {
+            console.error('Invalid data structure:', data);
+        }
+    } catch (error) {
+        console.error('Error fetching orders:', error);
+    }
+}
+
+function populateOrderOptions() {
+    const orderSelects = document.querySelectorAll('.orderSelect');
+    orderSelects.forEach(select => {
+        select.innerHTML = '<option value="">Select an Order</option>'; // Clear previous options
+
+        // Filter orders to only include those with line items that have current_quantity > 0
+        const filteredOrders = window.orders.filter(order => 
+            order.line_items.some(item => item.current_quantity > 0)
+        );
+
+        filteredOrders.forEach(order => {
+            const option = document.createElement('option');
+            option.value = order.order_number;
+            option.textContent = `${order.billing_address.name} (Order #: ${order.order_number})`;
+            select.appendChild(option);
+        });
+    });
+}
+
+function updateLineItems(selectElement) {
+    const orderNumber = selectElement.value;
+    const lineItemSelect = selectElement.closest('.form-group').querySelector('.lineItemSelect');
+    const quantitySelect = selectElement.closest('.form-group').querySelector('.quantitySelect');
+
+    // Clear line items and quantity selects
+    lineItemSelect.innerHTML = '<option value="">Select a Line Item</option>';
+    quantitySelect.innerHTML = '<option value="">Select Quantity</option>';
+
+    if (orderNumber) {
+        const order = window.orders.find(order => order.order_number.toString() === orderNumber);
+        if (order) {
+            order.line_items.forEach(item => {
+                if (item.current_quantity > 0) {  // Only display items with current_quantity > 0
+                    const option = document.createElement('option');
+                    option.value = item.id;
+                    option.textContent = `${item.title} (Quantity: ${item.current_quantity})`;
+                    lineItemSelect.appendChild(option);
+                }
+            });
+        } else {
+            console.error('Order not found:', orderNumber);
+        }
+    }
+}
+
+function updateQuantity(selectElement) {
+    const lineItemId = selectElement.value;
+    const quantitySelect = selectElement.closest('.form-group').querySelector('.quantitySelect');
+
+    // Clear quantity select
+    quantitySelect.innerHTML = '<option value="">Select Quantity</option>';
+
+    if (lineItemId) {
+        const orderNumber = selectElement.closest('.form-group').querySelector('.orderSelect').value;
+        const order = window.orders.find(order => order.order_number.toString() === orderNumber);
+        if (order) {
+            const lineItem = order.line_items.find(item => item.id === parseInt(lineItemId));
+            if (lineItem) {
+                for (let i = 1; i <= lineItem.current_quantity; i++) {
+                    const option = document.createElement('option');
+                    option.value = i;
+                    option.textContent = i;
+                    quantitySelect.appendChild(option);
+                }
+            } else {
+                console.error('Line item not found:', lineItemId);
+            }
+        } else {
+            console.error('Order not found:', orderNumber);
+        }
+    }
+}
+
+function addFieldSet() {
+    const container = document.getElementById('formFieldsContainer');
+    const fieldCount = container.children.length;
+
+    const newFieldSet = document.createElement('div');
+    newFieldSet.className = 'form-group mb-3';
+
+    newFieldSet.innerHTML = `
+        <div class="row">
+            <div class="col-md-3">
+                <label for="orderSelect${fieldCount}" class="form-label">Order Number</label>
+                <select class="form-select orderSelect" id="orderSelect${fieldCount}" name="order[]" required>
+                    <option value="">Select an Order</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label for="lineItemSelect${fieldCount}" class="form-label">Order Line Item</label>
+                <select class="form-select lineItemSelect" id="lineItemSelect${fieldCount}" name="line_item[]" required>
+                    <option value="">Select a Line Item</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label for="quantitySelect${fieldCount}" class="form-label">Quantity</label>
+                <select class="form-select quantitySelect" id="quantitySelect${fieldCount}" name="quantity[]" required>
+                    <option value="">Select Quantity</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label for="reasonSelect${fieldCount}" class="form-label">Reason</label>
+                <select class="form-select" id="reasonSelect${fieldCount}" name="reason[]" required>
+                    <option value="">Select a reason</option>
+                    <option value="Return">Return</option>
+                    <option value="Return and Refund">Return and Refund</option>
+                </select>
+            </div>
+
+            <div class="col-md-12 mt-2">
+                <button type="button" class="btn btn-danger" onclick="removeFieldSet(this)">Remove</button>
+            </div>
+        </div>
+    `;
+
+    container.appendChild(newFieldSet);
+
+    // Populate order options for the new field set
+    populateOrderOptionsForFieldSet(newFieldSet);
+
+    // Attach event listeners to new selects
+    newFieldSet.querySelector('.orderSelect').addEventListener('change', function() {
+        updateLineItems(this);
+    });
+    newFieldSet.querySelector('.lineItemSelect').addEventListener('change', function() {
+        updateQuantity(this);
+    });
+
+    toggleRemoveButtons();
+}
+
+function populateOrderOptionsForFieldSet(fieldSet) {
+    const orderSelect = fieldSet.querySelector('.orderSelect');
+    orderSelect.innerHTML = '<option value="">Select an Order</option>';
+
+    // Filter orders to only include those with line items having current_quantity > 0
+    const filteredOrders = window.orders.filter(order => 
+        order.line_items.some(item => item.current_quantity > 0)
+    );
+
+    filteredOrders.forEach(order => {
+        const option = document.createElement('option');
+        option.value = order.order_number;
+        option.textContent = `${order.billing_address.name} (Order #: ${order.order_number})`;
+        orderSelect.appendChild(option);
+    });
+}
+
+function removeFieldSet(button) {
+    const container = document.getElementById('formFieldsContainer');
+    container.removeChild(button.closest('.form-group'));
+
+    toggleRemoveButtons();
+}
+
+function toggleRemoveButtons() {
+    const containers = document.querySelectorAll('#formFieldsContainer .form-group');
+    containers.forEach((container, index) => {
+        const removeButton = container.querySelector('.btn-danger');
+        if (containers.length === 1 && index === 0) {
+            removeButton.style.display = 'none';
+        } else {
+            removeButton.style.display = 'inline-block';
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const userEmail = "{{ customer.email }}"; // Fetch the logged-in user's email using Liquid
+    fetchOrders(userEmail);
+
+    document.getElementById('formFieldsContainer').addEventListener('change', (event) => {
+        if (event.target.classList.contains('orderSelect')) {
+            updateLineItems(event.target);
+        } else if (event.target.classList.contains('lineItemSelect')) {
+            updateQuantity(event.target);
+        }
+    });
+
+    // Initial check to hide/remove buttons if only one set
+    toggleRemoveButtons();
+});
+</script>
+
+<div class="container">
+    <h3>Dynamic Form</h3>
+    <form method="POST" action="http://127.0.0.1:5000/update_order">
+        <div id="formFieldsContainer">
+            <div class="form-group mb-3">
+                <div class="row">
+                    <div class="col-md-3">
+                        <label for="orderSelect0" class="form-label">Order ID</label>
+                        <select class="form-select orderSelect" id="orderSelect0" name="order[]" required>
+                            <option value="">Select an Order</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="lineItemSelect0" class="form-label">Order Line Item</label>
+                        <select class="form-select lineItemSelect" id="lineItemSelect0" name="line_item[]" required>
+                            <option value="">Select a Line Item</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="quantitySelect0" class="form-label">Quantity</label>
+                        <select class="form-select quantitySelect" id="quantitySelect0" name="quantity[]" required>
+                            <option value="">Select Quantity</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label for="reasonSelect0" class="form-label">Reason</label>
+                        <select class="form-select" id="reasonSelect0" name="reason[]" required>
+                            <option value="">Select a reason</option>
+                            <option value="Return">Return</option>
+                            <option value="Return and Refund">Return and Refund</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-12 mt-2">
+                    <button type="button" class="btn btn-danger" onclick="removeFieldSet(this)">Remove</button>
+                </div>
+            </div>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="addFieldSet()">Add More Fields</button>
+        <button type="submit" class="btn btn-success">Submit</button>
+    </form>
+</div>
+
+{% schema %}
+  {
+    "name": "t:sections.page.name",
+    "settings": []
+  }
+{% endschema %}

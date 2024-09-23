@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submitted Orders</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+</head>
+<body>
+    <div class="container mt-5">
+        <h2>Submitted Orders</h2>
+        {% with orders=orders %}
+            {% if orders %}
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Order Number</th>
+                            <th>Customer Email</th>
+                            <th>Submitted Request</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
+                            <tr>
+                                <td>
+                                    <a href="{{ url_for('return_order_details', order_number=order.order_number) }}">{{ order.order_number }}</a>
+                                </td>
+                                <td>{{ order.customer_email }}</td>
+                                <td>{{ order.sumitted_request }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No orders submitted yet.</p>
+            {% endif %}
+        {% endwith %}
+    </div>
+</body>
+</html>
