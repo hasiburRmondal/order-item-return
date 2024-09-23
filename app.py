@@ -48,13 +48,13 @@ def get_shopify_orders(user_email=None):
     try:
         url = f"https://{SHOP_URL}/admin/api/{API_VERSION}/orders.json"
         headers = {"X-Shopify-Access-Token": ACCESS_TOKEN}
-        params = {}  # Add filters if necessary
-
+        params = {}
+        
         if user_email:
-            params["email"] = user_email  # Filter orders by customer email
+            params["email"] = user_email
 
         response = requests.get(url, headers=headers, params=params)
-        response.raise_for_status()  # Raises HTTPError for bad responses
+        response.raise_for_status()
         return response.json().get('orders', [])
     except requests.RequestException as e:
         print(f"Error fetching orders: {e}")
@@ -62,83 +62,68 @@ def get_shopify_orders(user_email=None):
 
 # Helper function to fetch variant or product image
 def get_variant_image(variant_id, product_id):
-    # Fetch variant details to get the image ID
-    url = f"https://{SHOP_URL}/admin/api/{API_VERSION}/variants/{variant_id}.json"
-    headers = {"X-Shopify-Access-Token": ACCESS_TOKEN}
-    response = requests.get(url, headers=headers)
-
-    if response.status_code == 200:
-        variant_data = response.json()
-        image_id = variant_data.get('variant', {}).get('image_id')
-
-        if image_id:
-            # Fetch the product image by image ID
-            image_url = f"https://{SHOP_URL}/admin/api/{API_VERSION}/products/{product_id}/images/{image_id}.json"
-            image_response = requests.get(image_url, headers=headers)
-            if image_response.status_code == 200:
-                image_data = image_response.json()
-                return image_data.get('image', {}).get('src')  # Return the image URL
-        
-    # If no specific image is found, fetch the first product image
-    return get_first_product_image(product_id)
+    try:
+        url = f"https://{SHOP_URL}/admin/api/{API_VERSION}/variants/{variant_id}.json"
+        headers = {"X-Shopify-Access-Token": ACCESS_TOKEN}
+        response = requests.get(url, headers=headers)
+        if response.status_code == 200:
+            image_id = response.json().get('variant', {}).get('image_id')
+            if image_id:
+                image_url = f"https://{SHOP_URL}/admin/api/{API_VERSION}/products/{product_id}/images/{image_id}.json"
+                image_response = requests.get(image_url, headers=headers)
+                if image_response.status_code == 200:
+                    return image_response.json().get('image', {}).get('src')
+        return get_first_product_image(product_id)
+    except Exception as e:
+        print(f"Error fetching variant image: {e}")
+        return None
 
 def get_first_product_image(product_id):
-    # Fetch all images for the product
-    url = f"https://{SHOP_URL}/admin/api/{API_VERSION}/products/{product_id}/images.json"
-    headers = {"X-Shopify-Access-Token": ACCESS_TOKEN}
-    response = requests.get(url, headers=headers)
-
-    if response.status_code == 200:
-        image_data = response.json().get('images', [])
-        if image_data:
-            return image_data[0].get('src')  # Return the first image URL
-    return None  # Return None if no images are found
-
+    try:
+        url = f"https://{SHOP_URL}/admin/api/{API_VERSION}/products/{product_id}/images.json"
+        headers = {"X-Shopify-Access-Token": ACCESS_TOKEN}
+        response = requests.get(url, headers=headers)
+        if response.status_code == 200:
+            images = response.json().get('images', [])
+            return images[0].get('src') if images else None
+    except Exception as e:
+        print(f"Error fetching product image: {e}")
+    return None
 
 # Helper function to fetch specific order line items
 def get_order_line_items(order_id):
-    url = f"https://{SHOP_URL}/admin/api/{API_VERSION}/orders/{order_id}.json"
-    headers = {
-        "X-Shopify-Access-Token": ACCESS_TOKEN
-    }
-    response = requests.get(url, headers=headers)
-    if response.status_code == 200:
-        return response.json().get('order', {}).get('line_items', [])
-    else:
-        return []
+    try:
+        url = f"https://{SHOP_URL}/admin/api/{API_VERSION}/orders/{order_id}.json"
+        headers = {"X-Shopify-Access-Token": ACCESS_TOKEN}
+        response = requests.get(url, headers=headers)
+        if response.status_code == 200:
+            return response.json().get('order', {}).get('line_items', [])
+    except Exception as e:
+        print(f"Error fetching line items: {e}")
+    return []
 
 @app.route('/', methods=['GET', 'POST'])
 def dynamic_form():
-    orders = get_shopify_orders()  # Fetch orders from Shopify
-
-    selected_order = None
-    selected_line_item = None
+    orders = get_shopify_orders()
+    selected_order, selected_line_item = None, None
 
     if request.method == 'POST':
-        # Get the selected order ID and line item ID from form submission
         selected_order_id = request.form.get('order')
         selected_line_item_id = request.form.get('line_item')
-
-        # Find the selected order
         if selected_order_id:
             selected_order = next((order for order in orders if str(order['id']) == selected_order_id), None)
             if selected_order:
-                # Get line items of selected order
                 line_items = get_order_line_items(selected_order_id)
                 selected_line_item = next((item for item in line_items if str(item['id']) == selected_line_item_id), None)
     
     return render_template('form.html', orders=orders, selected_order=selected_order, selected_line_item=selected_line_item)
 
-# Modified /orders route to filter by user email
 @app.route('/orders', methods=['GET'])
 def orders():
-    user_email = request.args.get('email')  # Get email parameter from request
-    if user_email:
-        orders = get_shopify_orders(user_email=user_email)  # Fetch only user-specific orders
-    else:
-        orders = get_shopify_orders()  # Fetch all orders if no email is provided
-
+    user_email = request.args.get('email')
+    orders = get_shopify_orders(user_email=user_email) if user_email else get_shopify_orders()
     return jsonify({'orders': orders})
+
 
 # ------------------- Store Form Data = Start --------------------------------------------#
 # Store submitted orders in session for this example
@@ -170,6 +155,7 @@ def orders_return_list():
                 new_order = OrderReturn(
                     customer_email=customer_email,
                     order_number=order_number,
+                    shopify_order_id=order_number,
                     line_items=line_item,
                     quantity=quantity,
                     reason=reason
@@ -296,6 +282,14 @@ def approve_item(order_number):
         return jsonify(message="Order not found."), 404
 
     shopify_order = get_shopify_orders(order_number)
+    
+    # Debugging: Print the structure of shopify_order
+    print("Shopify Order:", shopify_order)
+
+    # Check if shopify_order is a dictionary and contains 'line_items'
+    if not isinstance(shopify_order, dict) or 'line_items' not in shopify_order:
+        return jsonify(message="Invalid Shopify order structure."), 500
+
     shopify_line_item = next((li for li in shopify_order['line_items'] if str(li['id']) == line_item_id), None)
 
     if not shopify_line_item:

@@ -26,7 +26,7 @@
                                     <a href="{{ url_for('return_order_details', order_number=order.order_number) }}">{{ order.order_number }}</a>
                                 </td>
                                 <td>{{ order.customer_email }}</td>
-                                <td>{{ order.sumitted_request }}</td>
+                                <td>{{ order.submitted_request }}</td>
                             </tr>
                         {% endfor %}
                     </tbody>
