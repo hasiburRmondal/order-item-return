@@ -1,0 +1,232 @@
+{% extends "layout/default-template.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- ============================================================== -->
+<!-- pageheader  -->
+<!-- ============================================================== -->
+<div class="row">
+    <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
+        <div class="page-header">
+            <h2 class="pageheader-title">Order Management - App </h2>
+            <hr>
+        </div>
+    </div>
+</div>
+<!-- ============================================================== -->
+<!-- end pageheader  -->
+<!-- ============================================================== -->
+<div class="ecommerce-widget">
+    {% with messages = get_flashed_messages(with_categories=True) %}
+        {% if messages %}
+            <div class="container mt-3">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+    <div class="row">
+        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="text-muted">Total Revenue</h5>
+                    <div class="metric-value d-inline-block">
+                        <h1 class="mb-1">$12099</h1>
+                    </div>
+                    <div class="metric-label d-inline-block float-right text-success font-weight-bold">
+                        <span><i class="fa fa-fw fa-arrow-up"></i></span><span>5.86%</span>
+                    </div>
+                </div>
+                <div id="sparkline-revenue"></div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="text-muted">Affiliate Revenue</h5>
+                    <div class="metric-value d-inline-block">
+                        <h1 class="mb-1">$12099</h1>
+                    </div>
+                    <div class="metric-label d-inline-block float-right text-success font-weight-bold">
+                        <span><i class="fa fa-fw fa-arrow-up"></i></span><span>5.86%</span>
+                    </div>
+                </div>
+                <div id="sparkline-revenue2"></div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="text-muted">Refunds</h5>
+                    <div class="metric-value d-inline-block">
+                        <h1 class="mb-1">0.00</h1>
+                    </div>
+                    <div class="metric-label d-inline-block float-right text-primary font-weight-bold">
+                        <span>N/A</span>
+                    </div>
+                </div>
+                <div id="sparkline-revenue3"></div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-12 col-12">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="text-muted">Avg. Revenue Per User</h5>
+                    <div class="metric-value d-inline-block">
+                        <h1 class="mb-1">$28000</h1>
+                    </div>
+                    <div class="metric-label d-inline-block float-right text-secondary font-weight-bold">
+                        <span>-2.00%</span>
+                    </div>
+                </div>
+                <div id="sparkline-revenue4"></div>
+            </div>
+        </div>
+    </div>
+    <div class="row">
+        <!-- recent orders  -->
+        <!-- ============================================================== -->
+        <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
+            <div class="card">
+                <h5 class="card-header">Recent Orders</h5>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table">
+                            <thead class="bg-light">
+                                <tr class="border-0">
+                                    <th class="border-0">#</th>
+                                    <th class="border-0">Image</th>
+                                    <th class="border-0">Product Name</th>
+                                    <th class="border-0">Product Id</th>
+                                    <th class="border-0">Quantity</th>
+                                    <th class="border-0">Price</th>
+                                    <th class="border-0">Request Time</th>
+                                    <th class="border-0">Customer</th>
+                                    <th class="border-0">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for return_request in return_requests %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>
+                                        {% if return_request.line_item_id in product_details %}
+                                        <img src="{{ product_details[return_request.line_item_id].image }}" alt="{{ return_request.line_item_name }}" width="50">
+                                    {% else %}
+                                        <img src="/path/to/default-image.jpg" alt="No image available" width="50">  <!-- Fallback image -->
+                                    {% endif %}
+                                    </td>
+                                    <td>{{ return_request.line_item_name }}</td>
+                                    <td>{{ return_request.line_item_id }}</td>
+                                    <td>{{ return_request.quantity }}</td>
+                                    <td>
+                                        {% if return_request.line_item_id in product_details %}
+                                        {{ shop_currency }} {{ product_details[return_request.line_item_id].price }}  <!-- Format price as needed -->
+                                        {% else %}
+                                        N/A  <!-- Or any default value -->
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ return_request.created_at }}</td>
+                                    <td>{{ return_request.customer_name }}</td>
+                                    <td><span class="badge-dot badge-brand mr-1"></span>{{ return_request.status }}</td>
+                                </tr>
+                                {% endfor %}
+                                <tr>
+                                    <td colspan="9"><a href="{{url_for('return_request.view_return_requests')}}" class="btn btn-outline-light float-right">View Details</a></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ============================================================== -->
+        <!-- end recent orders  -->
+    </div>
+
+    <div class="row">
+        <!-- ============================================================== -->
+        <!-- sales  -->
+        <!-- ============================================================== -->
+        <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 col-12">
+            <div class="card border-3 border-top border-top-primary">
+                <div class="card-body">
+                    <h5 class="text-muted">Sales</h5>
+                    <div class="metric-value d-inline-block">
+                        <h1 class="mb-1">$12099</h1>
+                    </div>
+                    <div class="metric-label d-inline-block float-right text-success font-weight-bold">
+                        <span class="icon-circle-small icon-box-xs text-success bg-success-light"><i class="fa fa-fw fa-arrow-up"></i></span><span class="ml-1">5.86%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ============================================================== -->
+        <!-- end sales  -->
+        <!-- ============================================================== -->
+        <!-- ============================================================== -->
+        <!-- new customer  -->
+        <!-- ============================================================== -->
+        <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 col-12">
+            <div class="card border-3 border-top border-top-primary">
+                <div class="card-body">
+                    <h5 class="text-muted">New Customer</h5>
+                    <div class="metric-value d-inline-block">
+                        <h1 class="mb-1">1245</h1>
+                    </div>
+                    <div class="metric-label d-inline-block float-right text-success font-weight-bold">
+                        <span class="icon-circle-small icon-box-xs text-success bg-success-light"><i class="fa fa-fw fa-arrow-up"></i></span><span class="ml-1">10%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ============================================================== -->
+        <!-- end new customer  -->
+        <!-- ============================================================== -->
+        <!-- ============================================================== -->
+        <!-- visitor  -->
+        <!-- ============================================================== -->
+        <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 col-12">
+            <div class="card border-3 border-top border-top-primary">
+                <div class="card-body">
+                    <h5 class="text-muted">Visitor</h5>
+                    <div class="metric-value d-inline-block">
+                        <h1 class="mb-1">13000</h1>
+                    </div>
+                    <div class="metric-label d-inline-block float-right text-success font-weight-bold">
+                        <span class="icon-circle-small icon-box-xs text-success bg-success-light"><i class="fa fa-fw fa-arrow-up"></i></span><span class="ml-1">5%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ============================================================== -->
+        <!-- end visitor  -->
+        <!-- ============================================================== -->
+        <!-- ============================================================== -->
+        <!-- total orders  -->
+        <!-- ============================================================== -->
+        <div class="col-xl-3 col-lg-3 col-md-6 col-sm-12 col-12">
+            <div class="card border-3 border-top border-top-primary">
+                <div class="card-body">
+                    <h5 class="text-muted">Total Orders</h5>
+                    <div class="metric-value d-inline-block">
+                        <h1 class="mb-1">1340</h1>
+                    </div>
+                    <div class="metric-label d-inline-block float-right text-danger font-weight-bold">
+                        <span class="icon-circle-small icon-box-xs text-danger bg-danger-light bg-danger-light "><i class="fa fa-fw fa-arrow-down"></i></span><span class="ml-1">4%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ============================================================== -->
+        <!-- end total orders  -->
+        <!-- ============================================================== -->
+    </div>
+
+</div>
+
+{% endblock %}

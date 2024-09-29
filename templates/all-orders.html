@@ -1,0 +1,51 @@
+{% extends "layout/default-template.html" %}
+
+{% block title %}All Orders{% endblock %}
+
+{% block content %}
+
+<!-- ============================================================== -->
+<!-- pageheader  -->
+<!-- ============================================================== -->
+<div class="row">
+    <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
+        <div class="page-header">
+            <h2 class="pageheader-title">All Orders</h2>
+            <p>Shop Name: {{ shop.name }}</p>
+            <hr>
+        </div>
+    </div>
+</div>
+<!-- ============================================================== -->
+<!-- end pageheader  -->
+<!-- ============================================================== -->
+
+<div class="ecommerce-widget">
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Order Date</th>
+                <th>Order Status</th>
+                <th>Order Total</th>
+                <th>Invoice</th>
+            </tr>
+        </thead>
+        <tbody> 
+            {% for order in orders %}
+            <tr>
+                <td>{{ order.id }}</td>
+                <td>{{ order.customer.first_name }} {{ order.customer.last_name }}</td>
+                <td>{{ order.created_at }}</td>
+                <td>{{ order.financial_status }}</td>
+                <td>{{shop_currency}} {{ order.total_price }}</td>
+                <td><a href="{{ url_for('all_orders.get_invoice', order_id=order.id) }}"><i class="fa fa-fw fa-file-pdf"></i></a></td>
+            </tr>   
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
+

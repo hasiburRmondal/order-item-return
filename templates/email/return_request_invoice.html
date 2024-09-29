@@ -1,0 +1,38 @@
+<!-- File: templates/email/return_request_invoice.html -->
+<h3>Return Request Submitted</h3>
+{% if return_requests.customer_email %}
+<p>Dear {{ return_requests.customer_email }},</p>
+<p>Your return request has been successfully submitted. Below are the details of your request:</p>
+{% else %}
+<p>Dear Admin,</p>
+<p>A return request has been submitted. Below are the details of the request:</p>
+{% endif %}
+
+<table border="1" cellpadding="10" cellspacing="0">
+    <thead>
+        <tr>
+            <th>Line Item Name</th>
+            <th>Order ID</th>
+            <th>Line Item ID</th>
+            <th>Quantity</th>
+            <th>Reason</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for req in return_requests %}
+        <tr>
+            <td>{{ req.line_item_name }}</td>
+            <td>{{ req.order_id }}</td>
+            <td>{{ req.line_item_id }}</td>
+            <td>{{ req.quantity }}</td>
+            <td>{{ req.reason }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<p><strong>Tracking Number:</strong> {{ tracking_number }}</p>
+<p><strong>Shipping Carrier:</strong> {{ shipping_carrier }}</p>
+
+<p>Thank you for choosing our services.</p>
+<p>Sincerely,<br>Your Company</p>
