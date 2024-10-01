@@ -1,0 +1,150 @@
+{% extends "layout/default-template.html" %}
+
+{% block title %}
+    Refund Process Details
+{% endblock %}
+
+{% block content %}
+<!-- ============================================================== -->
+<!-- pageheader  -->
+<!-- ============================================================== -->
+<div class="row">
+    <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
+        <div class="page-header">
+            <h2 class="pageheader-title">Refund Process Details: {{ return_requests[0].tracking_number }} </h2>
+            <hr>
+        </div>
+    </div>
+</div>
+<!-- ============================================================== -->
+<!-- end pageheader  -->
+<!-- ============================================================== -->
+<div class="ecommerce-widget">
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>No. </th>
+                <th>Image </th>
+                <th>Line Item Name</th>
+                <th>Line Item ID</th>
+                <th>Quantity</th>
+                <th>Price</th>
+                <th>Customer Email</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for return_request in return_requests %}
+
+            {% if return_request.status == 'Approved' %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>
+                    {% if order_images[return_request.order_id] %}
+                        <img src="{{ order_images[return_request.order_id][0] }}" alt="{{ return_request.line_item_name }}" width="50">
+                    {% else %}
+                        <img src="/path/to/default-image.jpg" alt="No image available" width="50"> <!-- Fallback image -->
+                    {% endif %}
+                </td>
+                <td>{{ return_request.line_item_name }}</td>
+                <td>{{ return_request.line_item_id }}</td>
+                <td>{{ return_request.quantity }}</td>
+                <td>{{ shop_currency }} {{ return_request.line_item_price }}</td>
+                <td>{{ return_request.customer_email }}</td>
+                <td>
+                    <!-- Trigger for Approve Modal -->
+                    <a href="#" class="btn bg-success-light" data-toggle="modal" data-target="#refundModal" data-line-item-id="{{ return_request.line_item_id }}" data-tracking-number="{{ return_request.tracking_number }}" data-order-id="{{ return_request.order_id }}" data-quantity="{{ return_request.quantity }}" data-price="{{ return_request.line_item_price }}">Refund</a>
+                </td>
+            </tr>
+            {% endif %}
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% with messages = get_flashed_messages(with_categories=True) %}
+    {% if messages %}
+      <div class="alert alert-dismissible fade show" role="alert">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+    {% endwith %}
+  
+</div>
+
+{% endblock %}
+
+{% block insert_footer %}
+
+<!-- Refund Modal -->
+<div class="modal fade" id="refundModal" tabindex="-1" role="dialog" aria-labelledby="refundModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="refundModalLabel">Approve Refund Amount</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="approveForm" action="{{ url_for('refund_process.order_refund_process') }}" method="POST">
+                    <input type="hidden" name="line_item_id" id="approveLineItemId">
+                    <input type="hidden" name="tracking_number" id="approveTrackingNumber">
+                    <input type="hidden" name="order_id" id="approveOrderId">
+                    <div class="form-group">
+                        <label for="approveQuantity">Quantity</label>
+                        <input type="number" class="form-control" id="approveQuantity" name="quantity" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="approvePrice">Price</label>
+                        <input type="text" class="form-control" id="approvePrice" name="price" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="approveComments">Comments</label>
+                        <textarea class="form-control" id="approveComments" name="comments" rows="3" placeholder="Add your comments here..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success">Refund Now</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript for handling modal form submissions -->
+<script>
+    $(document).ready(function() {
+        // Populate form fields for the approve modal
+        $('#refundModal').on('show.bs.modal', function(event) {
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var lineItemId = button.data('line-item-id'); // Extract line item ID
+            var trackingNumber = button.data('tracking-number'); // Extract tracking number
+            var orderId = button.data('order-id'); // Extract order ID
+            var quantity = button.data('quantity'); // Extract quantity
+            var price = button.data('price'); // Extract unit price
+            var modal = $(this);
+            modal.find('#approveLineItemId').val(lineItemId);
+            modal.find('#approveTrackingNumber').val(trackingNumber);
+            modal.find('#approveOrderId').val(orderId);
+            modal.find('#approveQuantity').val(quantity);
+            modal.find('#approvePrice').val(price * quantity); // Calculate total price based on quantity
+        });
+
+        // Update the price dynamically based on the quantity input
+        $('#approveQuantity').on('input', function() {
+            var quantity = $(this).val();
+            var unitPrice = $('#refundModal').find('#approvePrice').data('unit-price'); // Extract unit price from modal
+            $('#approvePrice').val(unitPrice * quantity);
+        });
+
+        // Set unit price data attribute for later use
+        $('#refundModal').on('show.bs.modal', function(event) {
+            var button = $(event.relatedTarget);
+            var price = button.data('price');
+            $('#approvePrice').data('unit-price', price);
+        });
+    });
+</script>
+
+{% endblock %}

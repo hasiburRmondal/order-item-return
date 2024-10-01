@@ -1,0 +1,163 @@
+{% extends "layout/default-template.html" %}
+
+{% block title %}
+    View Return Requests Details
+{% endblock %}
+
+{% block content %}
+<!-- ============================================================== -->
+<!-- pageheader  -->
+<!-- ============================================================== -->
+<div class="row">
+    <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
+        <div class="page-header">
+            <h2 class="pageheader-title">View Return Requests Details: {{ return_requests[0].tracking_number }} </h2>
+            <hr>
+        </div>
+    </div>
+</div>
+<!-- ============================================================== -->
+<!-- end pageheader  -->
+<!-- ============================================================== -->
+<div class="ecommerce-widget">
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>No. </th>
+                <th>Image </th>
+                <th>Line Item Name</th>
+                <th>Line Item ID</th>
+                <th>Quantity</th>
+                <th>Price</th>
+                <th>Customer Email</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for return_request in return_requests %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>
+                    {% if order_images[return_request.order_id] %}
+                        <img src="{{ order_images[return_request.order_id][0] }}" alt="{{ return_request.line_item_name }}" width="50">
+                    {% else %}
+                        <img src="/path/to/default-image.jpg" alt="No image available" width="50"> <!-- Fallback image -->
+                    {% endif %}
+                </td>
+                <td>{{ return_request.line_item_name }}</td>
+                <td>{{ return_request.line_item_id }}</td>
+                <td>{{ return_request.quantity }}</td>
+                <td>{{ shop_currency }} {{ return_request.line_item_price }}</td>
+                <td>{{ return_request.customer_email }}</td>
+                <td>
+                    {% if return_request.status == 'Pending' %}
+                        <!-- Trigger for Approve Modal -->
+                        <a href="#" class="btn bg-success-light" data-toggle="modal" data-target="#statusApproveModal" data-line-item-id="{{ return_request.line_item_id }}" data-tracking-number="{{ return_request.tracking_number }}">Approve</a>
+                        <!-- Trigger for Reject Modal -->
+                        <a href="#" class="btn bg-danger-light" data-toggle="modal" data-target="#statusRejectModal" data-line-item-id="{{ return_request.line_item_id }}" data-tracking-number="{{ return_request.tracking_number }}">Reject</a>
+                    {% elif return_request.status == 'Approved' %}
+                        <span class="badge-dot badge-success mr-1"></span>{{ return_request.status }}
+                    {% elif return_request.status == 'Rejected' %}
+                        <span class="badge-dot badge-danger mr-1"></span>{{ return_request.status }}
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    {% with messages = get_flashed_messages(with_categories=True) %}
+    {% if messages %}
+      <div class="alert alert-dismissible fade show" role="alert">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+  
+
+</div>
+
+
+{% endblock %}
+
+{% block insert_footer %}
+
+<!-- Approve Modal -->
+<div class="modal fade" id="statusApproveModal" tabindex="-1" role="dialog" aria-labelledby="statusApproveModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="statusApproveModalLabel">Approve Return Request</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="approveForm" action="{{ url_for('return_status.approve_return_request') }}" method="POST">
+                    <input type="hidden" name="line_item_id" id="approveLineItemId">
+                    <input type="hidden" name="tracking_number" id="approveTrackingNumber">
+                    <div class="form-group">
+                        <label for="approveComments">Comments</label>
+                        <textarea class="form-control" id="approveComments" name="comments" rows="3" placeholder="Add your comments here..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-success">Approve</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Modal -->
+<div class="modal fade" id="statusRejectModal" tabindex="-1" role="dialog" aria-labelledby="statusRejectModalLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="statusRejectModalLabel">Reject Return Request</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="rejectForm" action="{{ url_for('return_status.reject_return_request') }}" method="POST">
+                    <input type="hidden" name="line_item_id" id="rejectLineItemId">
+                    <input type="hidden" name="tracking_number" id="rejectTrackingNumber">
+                    <div class="form-group">
+                        <label for="rejectComments">Comments</label>
+                        <textarea class="form-control" id="rejectComments" name="comments" rows="3" placeholder="Add your comments here..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-danger">Reject</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JavaScript for handling modal form submissions -->
+<script>
+    $(document).ready(function() {
+        // Populate line item ID and tracking number for approve modal
+        $('#statusApproveModal').on('show.bs.modal', function(event) {
+            var button = $(event.relatedTarget); // Button that triggered the modal
+            var lineItemId = button.data('line-item-id'); // Extract info from data-* attributes
+            var trackingNumber = button.data('tracking-number'); // Extract tracking number
+            var modal = $(this);
+            modal.find('#approveLineItemId').val(lineItemId);
+            modal.find('#approveTrackingNumber').val(trackingNumber); // Set tracking number
+        });
+
+        // Populate line item ID and tracking number for reject modal
+        $('#statusRejectModal').on('show.bs.modal', function(event) {
+            var button = $(event.relatedTarget);
+            var lineItemId = button.data('line-item-id');
+            var trackingNumber = button.data('tracking-number'); // Extract tracking number
+            var modal = $(this);
+            modal.find('#rejectLineItemId').val(lineItemId);
+            modal.find('#rejectTrackingNumber').val(trackingNumber); // Set tracking number
+        });
+    });
+</script>
+
+{% endblock %}

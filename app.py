@@ -10,13 +10,19 @@ from flask_migrate import Migrate
 from flask_mail import Mail, Message
 from mail_extensions import mail
 import shopify
-
+from setup_shopify_session import shopify_api_session
+from shopify_image_service import get_line_item_images
+from cache_config import init_cache, cache
 
 
 # Import Blueprints
 from routes.login import login_blueprint as login_blueprint
 from routes.all_orders import all_orders as all_orders_blueprint
 from routes.return_request import return_request_bp as return_request_blueprint
+from routes.return_status import return_status_bp as return_status_blueprint
+from routes.view_return_process import return_process_bp as return_process_blueprint
+from routes.refund_process import refund_process_bp as refund_process_blueprint
+
 
 app = Flask(__name__)
 
@@ -45,12 +51,18 @@ app.config.update(
 app.register_blueprint(login_blueprint)
 app.register_blueprint(all_orders_blueprint)
 app.register_blueprint(return_request_blueprint)
+app.register_blueprint(return_status_blueprint)
+app.register_blueprint(return_process_blueprint)
+app.register_blueprint(refund_process_blueprint)
 
 # Initialize extensions with app
 mail.init_app(app)
 
 # Initialize the database with the Flask app
 db.init_app(app)
+
+# Initialize cache
+init_cache(app)
 
 # Initialize LoginManager
 login_manager = LoginManager()
@@ -72,9 +84,20 @@ def create_database_if_not_exists():
 #     create_database_if_not_exists()
 #     db.create_all()
 
-# @login_required
 @app.route('/')
+@cache.cached(timeout=300)
 def index():
+    return redirect(url_for('login.login'))
+    
+
+
+@app.route('/dashboard')
+@cache.cached(timeout=300)
+@login_required
+def dashboard():
+
+    shopify_api_session()
+
     user = current_user
 
     # Check if the user is authenticated
@@ -90,50 +113,23 @@ def index():
     # ===================== Fetch all return requests - Start ======================
     return_requests = ReturnRequest.query.order_by(ReturnRequest.created_at.desc()).limit(10).all()
 
+    # Prepare a dictionary to hold order images for each return request
+    order_images = {}
+
+    # Fetch line item images for each return request
+    for request in return_requests:
+        images_result = get_line_item_images(request.order_id)  # Use the order ID from the request
+        if 'error' not in images_result:
+            order_images[request.order_id] = images_result['images']  # Store images by order ID
+        else:
+            order_images[request.order_id] = []  # No images found or error occurred
+
     # Example: Retrieve the shop details
     shop = shopify.Shop.current()
     shop_currency = shop.currency
-
-
-
-    # Set up Shopify API connection
-    shopify.ShopifyResource.set_site(f"https://{Config.SHOP_NAME}/admin/api/{Config.API_VERSION}")
-    shopify.ShopifyResource.set_user(Config.SHOPIFY_API_KEY)
-    shopify.ShopifyResource.set_password(Config.ACCESS_TOKEN)
-
-    # Fetch product images and prices from Shopify
-    product_details = {}
-
-    # Iterate through return requests to fetch product details
-    for return_request in return_requests:
-        try:
-            # Fetch the order from Shopify API
-            shopify_order = shopify.Order.find(return_request.order_id)
-
-            if shopify_order:
-                # Fetch line item data, assuming line_item_id is a valid key
-                product_id = return_request.line_item_id
-
-                if shopify_order.line_items:  # Ensure there are line items in the order
-                    for line_item in shopify_order.line_items:
-                        if line_item.id == int(product_id):
-                            # Store image URL and price in the product_details dictionary
-                            product_details[product_id] = {
-                                'price': line_item.price  # Assuming `price` gives the line item price
-                            }
-
-                            break  # Exit the loop once we find the matching line item
-                else:
-                    print(f"No line items found for order_id {return_request.order_id}")
-
-            else:
-                print(f"No order found for order_id {return_request.order_id}")
-
-        except Exception as e:
-            print(f"Error fetching product details for order_id {return_request.order_id}: {e}")
     # ===================== Fetch all return requests - End ======================
 
-    return render_template('index.html', return_requests=return_requests, product_details=product_details, shop_currency=shop_currency)
+    return render_template('index.html', return_requests=return_requests, order_images=order_images, shop_currency=shop_currency)
 
 
 
