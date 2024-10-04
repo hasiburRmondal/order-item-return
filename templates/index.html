@@ -104,8 +104,8 @@
                                     <th class="border-0">Product Id</th>
                                     <th class="border-0">Quantity</th>
                                     <th class="border-0">Price</th>
-                                    <th class="border-0">Request Time</th>
                                     <th class="border-0">Customer</th>
+                                    <th class="border-0">Request Time</th>
                                     <th class="border-0">Status</th>
                                 </tr>
                             </thead>
@@ -114,21 +114,32 @@
                                 <tr>
                                     <td>{{ loop.index }}</td>
                                     <td>
+<<<<<<< HEAD
                                         <img src="{{ product_details[return_request.product_id].image }}" alt="Product Image" width="50" />
+=======
+                                        {% if order_images[return_request.order_id] %}
+                                            <img src="{{ order_images[return_request.order_id][0] }}" alt="{{ return_request.line_item_name }}" width="50">
+                                        {% else %}
+                                            <img src="/path/to/default-image.jpg" alt="No image available" width="50"> <!-- Fallback image -->
+                                        {% endif %}
+>>>>>>> c5e97e7a6115fa0036306d0af372f6789b00269c
                                     </td>
                                     <td>{{ return_request.line_item_name }}</td>
                                     <td>{{ return_request.line_item_id }}</td>
                                     <td>{{ return_request.quantity }}</td>
-                                    <td>
-                                        {% if return_request.line_item_id in product_details %}
-                                        {{ shop_currency }} {{ product_details[return_request.line_item_id].price }}  <!-- Format price as needed -->
-                                        {% else %}
-                                        N/A  <!-- Or any default value -->
-                                        {% endif %}
-                                    </td>
+                                    <td>{{shop_currency}} {{ return_request.line_item_price }}</td>
+                                    <td>{{ return_request.customer_email }}</td>
                                     <td>{{ return_request.created_at }}</td>
-                                    <td>{{ return_request.customer_name }}</td>
-                                    <td><span class="badge-dot badge-brand mr-1"></span>{{ return_request.status }}</td>
+                                    <td>
+                                        {% if return_request.status == 'Pending' %}
+                                            <span class="badge-dot badge-brand mr-1"></span>
+                                        {% elif return_request.status == 'Approved' %}
+                                            <span class="badge-dot badge-success mr-1"></span>
+                                        {% elif return_request.status == 'Rejected' %}
+                                            <span class="badge-dot badge-danger mr-1"></span>
+                                        {% endif %}
+                                        {{ return_request.status }}
+                                    </td>
                                 </tr>
                                 {% endfor %}
                                 <tr>

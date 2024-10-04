@@ -44,7 +44,7 @@ def login():
             
             if shopOwner.role == RoleEnum.ADMIN:  # Check the user's role
                 flash('Login successful. Welcome!', 'success')
-                return redirect(url_for('index'))
+                return redirect(url_for('dashboard'))
             else:
                 flash('Need Admin Access.', 'danger')
                 return redirect(url_for('login.login'))  # Redirect for non-admin users

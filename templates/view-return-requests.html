@@ -20,103 +20,37 @@
 <!-- end pageheader  -->
 <!-- ============================================================== -->
 <div class="ecommerce-widget">
-    <form method="GET" action="{{ url_for('return_request.view_return_requests') }}">
-        <input type="text" name="search" placeholder="Search in all fields" value="{{ search_query }}">
-        
-        <!-- Date Range Filters -->
-        <input type="date" name="from_date" value="{{ from_date }}" placeholder="From Date (YYYY-MM-DD)">
-        <input type="date" name="to_date" value="{{ to_date }}" placeholder="To Date (YYYY-MM-DD)">
-        
-        <button type="submit">Search</button>
-    </form>
-    
     <table class="table table-bordered">
         <thead>
-        <tr>
-            <th>No</th>
-            <th>Image</th>
-            <th>Product Name</th>
-            <th>Product ID</th>
-            <th>Quantity</th>
-            <th>Price</th>
-            <th>Request Time</th>
-            <th>Customer</th>
-            <th>Tracking Number</th>
-            <th>Shipping Carrier</th>
-            <th>Status</th>
-        </tr>
+            <tr>
+                <th>No.</th>
+                <th>Tracking Number</th>
+                <th>Shipping Carrier</th>
+                <th>Customer Email</th>
+                <th>Request Submitted</th>
+                <th>View</th>
+            </tr>
         </thead>
         <tbody>
-        {% for request in return_requests %}
-        <tr>
-            <td>{{ loop.index + ((page - 1) * 10) }}</td>
-            <td>
-            {% if request.line_item_id in product_details %}
-                <img src="{{ product_details[request.line_item_id].image }}" alt="{{ request.line_item_name }}" width="50">
+            {% if no_results %}
+                <tr>
+                    <td colspan="6">No return requests found.</td>
+                </tr>
             {% else %}
-                <img src="/path/to/default-image.jpg" alt="No image available" width="50">  <!-- Fallback image -->
+                {% for return_request in return_requests %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ return_request.tracking_number }}</td>
+                        <td>{{ return_request.shipping_carrier }}</td>
+                        <td>{{ return_request.customer_email }}</td>
+                        <td>{{ return_request.created_at }}</td>
+                        <td>
+                            <a href="{{ url_for('return_request.view_return_request_details', tracking_id=return_request.tracking_number) }}">View</a>
+                        </td>
+                    </tr>
+                {% endfor %}
             {% endif %}
-            </td>
-            <td>{{ request.line_item_name }}</td>
-            <td>{{ request.line_item_id }}</td>
-            <td>{{ request.quantity }}</td>
-            <td>
-            {% if request.line_item_id in product_details %}
-            {{shop_currency}} {{ product_details[request.line_item_id].price }}  <!-- Format price as needed -->
-            {% else %}
-                N/A  <!-- Or any default value -->
-            {% endif %}
-            </td>
-            <td>{{ request.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
-            <td>{{ request.customer_email }}</td>
-            <td>{{ request.tracking_number }}</td>
-            <td>{{ request.shipping_carrier }}</td>
-            <td>
-                {% if request.status == 'Pending' %}
-                    <span class="badge-dot badge-brand mr-1"></span>{{ request.status }}
-                {% elif request.status == 'Approved' %}
-                    <span class="badge-dot badge-success mr-1"></span>{{ request.status }}
-                {% elif request.status == 'Rejected' %}
-                    <span class="badge-dot badge-danger mr-1"></span>{{ request.status }}
-                {% endif %}
-            </td>
-        </tr>
-        {% endfor %}
-        {% if no_results %}
-        <tr>
-            <td colspan="12" class="text-center">No results found</td>
-        </tr>
-        {% endif %}
         </tbody>
     </table>
-    {% if not no_results %}
-    <div class="pagination-controls">
-        <!-- Pagination Controls -->
-        <nav aria-label="Page navigation">
-    <ul class="pagination">
-      <!-- Previous button -->
-      <li class="page-item {% if page == 1 %}disabled{% endif %}">
-        <a class="page-link" href="{{ url_for('return_request.view_return_requests', page=page-1) }}" aria-label="Previous">
-          <span aria-hidden="true">&laquo;</span>
-        </a>
-      </li>
-  
-      <!-- Page numbers -->
-      {% for p in range(1, total_pages + 1) %}
-      <li class="page-item {% if p == page %}active{% endif %}">
-        <a class="page-link" href="{{ url_for('return_request.view_return_requests', page=p) }}">{{ p }}</a>
-      </li>
-      {% endfor %}
-  
-      <!-- Next button -->
-      <li class="page-item {% if page == total_pages %}disabled{% endif %}">
-        <a class="page-link" href="{{ url_for('return_request.view_return_requests', page=page+1) }}" aria-label="Next">
-          <span aria-hidden="true">&raquo;</span>
-        </a>
-      </li>
-    </ul>
-  </nav>
-</div>
-{% endif %}
 </div>
 {% endblock %}

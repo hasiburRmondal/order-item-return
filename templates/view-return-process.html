@@ -1,0 +1,58 @@
+{% extends "layout/default-template.html" %}
+
+{% block title %}
+    Return Process
+{% endblock %}
+
+{% block content %}
+<!-- ============================================================== -->
+<!-- pageheader  -->
+<!-- ============================================================== -->
+<div class="row">
+    <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 col-12">
+        <div class="page-header">
+            <h2 class="pageheader-title">Return Process</h2>
+            <hr>
+        </div>
+    </div>
+</div>
+<!-- ============================================================== -->
+<!-- end pageheader  -->
+<!-- ============================================================== -->
+<div class="ecommerce-widget">
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>No.</th>
+                <th>Tracking Number</th>
+                <th>Shipping Carrier</th>
+                <th>Customer Email</th>
+                <th>Request Submitted</th>
+                <th>View</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% if no_results %}
+                <tr>
+                    <td colspan="6">No refund process found.</td>
+                </tr>
+            {% else %}
+                {% for return_request in return_requests %}
+                    {% if return_request.status == 'Approved' %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ return_request.tracking_number }}</td>
+                        <td>{{ return_request.shipping_carrier }}</td>
+                        <td>{{ return_request.customer_email }}</td>
+                        <td>{{ return_request.created_at }}</td>
+                        <td>
+                            <a href="{{ url_for('return_process.view_return_process_details', tracking_id=return_request.tracking_number) }}">View</a>
+                        </td>
+                    </tr>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}
