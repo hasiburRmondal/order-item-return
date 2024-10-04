@@ -114,11 +114,7 @@
                                 <tr>
                                     <td>{{ loop.index }}</td>
                                     <td>
-                                        {% if return_request.line_item_id in product_details %}
-                                        <img src="{{ product_details[return_request.line_item_id].image }}" alt="{{ return_request.line_item_name }}" width="50">
-                                    {% else %}
-                                        <img src="/path/to/default-image.jpg" alt="No image available" width="50">  <!-- Fallback image -->
-                                    {% endif %}
+                                        <img src="{{ product_details[return_request.product_id].image }}" alt="Product Image" width="50" />
                                     </td>
                                     <td>{{ return_request.line_item_name }}</td>
                                     <td>{{ return_request.line_item_id }}</td>

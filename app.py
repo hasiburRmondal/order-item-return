@@ -86,15 +86,13 @@ def index():
     if user.role != RoleEnum.ADMIN:
         flash('You are not authorized to access this page.', 'error')
         return redirect(url_for('login.login'))
-    
+
     # ===================== Fetch all return requests - Start ======================
     return_requests = ReturnRequest.query.order_by(ReturnRequest.created_at.desc()).limit(10).all()
 
     # Example: Retrieve the shop details
     shop = shopify.Shop.current()
     shop_currency = shop.currency
-
-
 
     # Set up Shopify API connection
     shopify.ShopifyResource.set_site(f"https://{Config.SHOP_NAME}/admin/api/{Config.API_VERSION}")
@@ -112,14 +110,18 @@ def index():
 
             if shopify_order:
                 # Fetch line item data, assuming line_item_id is a valid key
-                product_id = return_request.line_item_id
-
                 if shopify_order.line_items:  # Ensure there are line items in the order
                     for line_item in shopify_order.line_items:
-                        if line_item.id == int(product_id):
+                        shopify_product = shopify.Product.find(line_item.product_id)
+
+                        if shopify_product:
+                            # Fetch the product image URL
+                            product_image = shopify_product.image.src if shopify_product.image else None
+
                             # Store image URL and price in the product_details dictionary
-                            product_details[product_id] = {
-                                'price': line_item.price  # Assuming `price` gives the line item price
+                            product_details[line_item.product_id] = {
+                                'price': line_item.price,  # Assuming `price` gives the line item price
+                                'image': product_image     # Adding product image URL
                             }
 
                             break  # Exit the loop once we find the matching line item
@@ -131,9 +133,13 @@ def index():
 
         except Exception as e:
             print(f"Error fetching product details for order_id {return_request.order_id}: {e}")
+
+        print("product_details",product_details)
+
     # ===================== Fetch all return requests - End ======================
 
     return render_template('index.html', return_requests=return_requests, product_details=product_details, shop_currency=shop_currency)
+
 
 
 
